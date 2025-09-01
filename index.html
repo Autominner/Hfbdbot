@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FFBD Friend Tool</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Roboto', sans-serif;
+      background: linear-gradient(to right, #667eea, #764ba2);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      background: #fff;
+      border-radius: 12px;
+      padding: 25px 30px;
+      box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+      width: 380px;
+    }
+    h2 {
+      text-align: center;
+      color: #333;
+      margin-bottom: 20px;
+    }
+    h4 {
+      margin: 15px 0 5px 0;
+      color: #555;
+    }
+    input, button {
+      width: 100%;
+      padding: 10px 12px;
+      margin: 6px 0;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 14px;
+    }
+    button {
+      background: #667eea;
+      color: #fff;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #5a67d8;
+    }
+    .result {
+      margin-top: 6px;
+      font-size: 13px;
+      background: #f5f5f5;
+      padding: 6px 8px;
+      border-radius: 5px;
+      color: #333;
+      word-break: break-word;
+    }
+    ul {
+      margin-top: 10px;
+      padding-left: 20px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    li {
+      background: #e3e3ff;
+      padding: 5px 8px;
+      margin-bottom: 5px;
+      border-radius: 5px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h2>FFBD Friend Tool</h2>
+
+  <h4>Get JWT (Auto)</h4>
+  <div class="result" id="jwtResult">Loading JWT...</div>
+
+  <h4>Add Friend</h4>
+  <input type="text" id="uidAdd" placeholder="Enter Friend UID">
+  <button onclick="addFriend()">Add Friend</button>
+  <div class="result" id="addResult"></div>
+
+  <h4>Remove Friend</h4>
+  <input type="text" id="uidRemove" placeholder="Enter Friend UID">
+  <button onclick="removeFriend()">Remove Friend</button>
+  <div class="result" id="removeResult"></div>
+
+  <h4>Friend List</h4>
+  <ul id="friendList"></ul>
+</div>
+
+<script>
+  const fixedUID = "4136768459";
+  const fixedPassword = "F3DB3053E11806D8DDCC74D53396D3F924C0120AEFB";
+
+  let jwtToken = "";
+
+  window.onload = async () => {
+    const saved = localStorage.getItem("friends");
+    if (saved) document.getElementById("friendList").innerHTML = saved;
+    await fetchJWT();
+  };
+
+  async function fetchJWT() {
+    const url = `https://community-ffbd.vercel.app/jwt?uid=${fixedUID}&password=${fixedPassword}`;
+    try {
+      const res = await fetch(url);
+      const data = await res.text();
+      jwtToken = data;
+      document.getElementById('jwtResult').innerText = "JWT: " + data;
+    } catch (e) {
+      document.getElementById('jwtResult').innerText = "Error fetching JWT!";
+    }
+  }
+
+  async function addFriend() {
+    const uid = document.getElementById('uidAdd').value;
+    if (!uid) return alert("Enter UID to add!");
+    const url = `https://ffbd-v2.vercel.app/addfr?uid=${uid}&jwt=${jwtToken}`;
+    try {
+      const res = await fetch(url);
+      const data = await res.json(); // assuming API returns JSON with name
+      document.getElementById('addResult').innerText = data.message || "Friend added!";
+
+      const list = document.getElementById('friendList');
+      const li = document.createElement('li');
+      li.innerText = `UID: ${uid} | Name: ${data.name || "Unknown"}`;
+      list.appendChild(li);
+      saveList();
+
+    } catch (e) {
+      document.getElementById('addResult').innerText = "Error adding friend!";
+    }
+  }
+
+  async function removeFriend() {
+    const uid = document.getElementById('uidRemove').value;
+    if (!uid) return alert("Enter UID to remove!");
+    const url = `https://ffbd-v2.vercel.app/rmfr?uid=${uid}&jwt=${jwtToken}`;
+    try {
+      const res = await fetch(url);
+      const data = await res.text();
+      document.getElementById('removeResult').innerText = data;
+
+      const list = document.getElementById('friendList');
+      for (let child of [...list.children]) {
+        if (child.innerText.includes(uid)) {
+          list.removeChild(child);
+          saveList();
+          break;
+        }
+      }
+    } catch (e) {
+      document.getElementById('removeResult').innerText = "Error removing friend!";
+    }
+  }
+
+  function saveList() {
+    localStorage.setItem("friends", document.getElementById("friendList").innerHTML);
+  }
+</script>
+
+</body>
+</html>
